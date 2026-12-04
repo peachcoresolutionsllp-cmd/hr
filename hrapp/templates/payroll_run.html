@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+{% block title %}Payroll {{ run.month|month_label }}{% endblock %}
+{% block content %}
+<div class="pagehead">
+  <div>
+    <h1>Payroll for {{ run.month|month_label }}</h1>
+    <p>{{ m.status_pill(run.status) }} {{ slips|length }} salary slips{% if run.finalized_at %}, finalized {{ run.finalized_at.strftime('%d %b %Y, %H:%M') }}{% endif %}</p>
+  </div>
+  <div class="actions">
+    <a class="btn ghost" href="{{ url_for('payroll.export', run_id=run.id) }}">Download CSV</a>
+    {% if run.status == 'Draft' %}
+      <form class="inline" method="post" action="{{ url_for('payroll.regenerate', run_id=run.id) }}">{{ m.csrf() }}<button class="btn ghost" type="submit">Recalculate</button></form>
+      <form class="inline" method="post" action="{{ url_for('payroll.finalize', run_id=run.id) }}" onsubmit="return confirm('Finalize this payroll? Employees will be able to see their slips.')">{{ m.csrf() }}<button class="btn" type="submit">Finalize payroll</button></form>
+    {% elif user.is_admin %}
+      <form class="inline" method="post" action="{{ url_for('payroll.reopen', run_id=run.id) }}" onsubmit="return confirm('Reopen this payroll as a draft? Employees will no longer see these slips.')">{{ m.csrf() }}<button class="btn ghost danger" type="submit">Reopen as draft</button></form>
+    {% endif %}
+  </div>
+</div>
+
+{% if missing %}
+<div class="flash info">{{ missing|length }} intern{{ '' if missing|length == 1 else 's' }} ha{{ 's' if missing|length == 1 else 've' }} no paid or unpaid entry for this month, so no stipend slip is made:
+  {% for e in missing %}{{ e.name }}{{ ', ' if not loop.last }}{% endfor %}. <a href="{{ url_for('interns.stipends', month=run.month) }}">Enter stipends</a>, then recalculate.</div>
+{% endif %}
+{% if unmarked %}
+<div class="flash info">{{ unmarked|length }} {{ 'person has' if unmarked|length == 1 else 'people have' }} working days with no attendance entry. Those days are paid as present. Check the <a href="{{ url_for('attendance.report', month=run.month) }}">attendance register</a> if that's not right.</div>
+{% endif %}
+{% if no_salary %}
+<div class="flash error">{{ no_salary|length }} {{ 'employee has' if no_salary|length == 1 else 'employees have' }} no salary set: {% for s in no_salary %}{{ s.employee.name }}{{ ', ' if not loop.last }}{% endfor %}. Set it under Employees, then recalculate.</div>
+{% endif %}
+
+<section class="panel flush scroll">
+  {% if slips %}
+  <table class="tbl">
+    <thead><tr><th>Name</th><th>Type</th><th class="num">Paid days</th><th class="num">Gross</th><th class="num">Deductions</th><th class="num">Net pay</th><th></th></tr></thead>
+    <tbody>
+    {% for s in slips %}
+      <tr>
+        <td>{{ s.employee.name }}<small>{{ s.employee.code }}</small></td>
+        <td>{{ s.kind }}</td>
+        <td class="num">{% if s.kind == 'Salary' %}{{ s.paid_days|num }} of {{ s.days_in_month }}{% if s.lop_days %}<small>{{ s.lop_days|num }} loss of pay</small>{% endif %}{% else %}-{% endif %}</td>
+        <td class="num">{{ s.gross|money }}</td>
+        <td class="num">{{ s.total_deductions|money }}</td>
+        <td class="num"><strong>{{ s.net|money }}</strong></td>
+        <td class="num"><a href="{{ url_for('payroll.slip', slip_id=s.id) }}">View slip</a></td>
+      </tr>
+    {% endfor %}
+    </tbody>
+    <tfoot><tr><td colspan="3">Total</td><td class="num">{{ totals.gross|money }}</td><td class="num">{{ totals.deductions|money }}</td><td class="num">{{ totals.net|money }}</td><td></td></tr></tfoot>
+  </table>
+  {% else %}<div style="padding:20px 22px">{{ m.empty('No slips in this run. Add employees with a salary, or enter paid stipends for interns, then recalculate.') }}</div>{% endif %}
+</section>
+{% endblock %}

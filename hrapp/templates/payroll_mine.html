@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block title %}My salary slips{% endblock %}
+{% block content %}
+<div class="pagehead"><h1>My salary slips</h1></div>
+<section class="panel flush scroll">
+  {% if slips %}
+  <table class="tbl">
+    <thead><tr><th>Month</th><th>Kind</th><th class="num">Net pay</th><th></th></tr></thead>
+    <tbody>{% for s in slips %}
+      <tr><td>{{ s.run.month|month_label }}</td><td>{{ s.kind }}</td><td class="num"><strong>{{ s.net|money }}</strong></td><td class="num"><a href="{{ url_for('payroll.slip', slip_id=s.id) }}">View slip</a></td></tr>
+    {% endfor %}</tbody>
+  </table>
+  {% else %}<div style="padding:20px 22px">{{ m.empty('No slips yet. They appear here once HR finalizes payroll for a month.') }}</div>{% endif %}
+</section>
+{% endblock %}

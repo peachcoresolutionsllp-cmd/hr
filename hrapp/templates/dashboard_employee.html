@@ -1,0 +1,69 @@
+{% extends "base.html" %}
+{% block title %}Dashboard{% endblock %}
+{% block content %}
+<div class="pagehead">
+  <div>
+    <h1>{{ today.strftime('%A, %d %B') }}</h1>
+    <p>Hello, {{ user.name.split()[0] }}.{% if kind %} Today is a {{ kind|lower }}.{% endif %}</p>
+  </div>
+</div>
+
+<section class="panel">
+  <h2>Today</h2>
+  {% if mine and mine.status == 'On Leave' %}
+    <p>You are on approved leave today.</p>
+  {% elif kind %}
+    <p>No attendance is needed on a {{ kind|lower }}.</p>
+  {% elif mine and mine.check_in %}
+    <p>Checked in at <strong>{{ mine.check_in.strftime('%H:%M') }}</strong>{% if mine.check_out %}, checked out at <strong>{{ mine.check_out.strftime('%H:%M') }}</strong>{% endif %}.</p>
+    {% if not mine.check_out %}
+    <form method="post" action="{{ url_for('attendance.check_out') }}">{{ m.csrf() }}<button class="btn" type="submit">Check out</button></form>
+    {% endif %}
+  {% elif mine %}
+    <p>HR marked you <strong>{{ mine.status|lower }}</strong> today.</p>
+  {% else %}
+    <p>You haven't checked in yet.</p>
+    <form method="post" action="{{ url_for('attendance.check_in') }}">{{ m.csrf() }}<button class="btn" type="submit">Check in</button></form>
+  {% endif %}
+  {% if leave_today %}<p style="margin:14px 0 0"><small>On leave today: {% for a in leave_today %}{{ a.employee.name }}{{ ', ' if not loop.last }}{% endfor %}</small></p>{% endif %}
+</section>
+
+<div class="cols cols-2">
+  <section class="panel">
+    <h2>Leave left in {{ today.year }}</h2>
+    <table class="tbl">
+      <thead><tr><th>Type</th><th class="num">Left</th><th class="num">Used</th></tr></thead>
+      <tbody>
+      {% for r in balances if r.type.paid %}
+        <tr><td>{{ r.type.name }}</td><td class="num"><strong>{{ r.available|num }}</strong>{% if r.pending %}<small>{{ r.pending|num }} pending</small>{% endif %}</td><td class="num">{{ r.used|num }}</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    <p style="margin-top:14px"><a class="btn small" href="{{ url_for('leave.mine') }}">Apply for leave</a></p>
+  </section>
+  <section class="panel">
+    <h2>Recent leave requests</h2>
+    {% if my_requests %}
+      <ul class="list">{% for a in my_requests %}
+        <li><span>{{ a.leave_type.name }}<br><small>{{ a.from_date|dm }}{% if a.to_date != a.from_date %} to {{ a.to_date|dm }}{% endif %}</small></span>{{ m.status_pill(a.status) }}</li>
+      {% endfor %}</ul>
+    {% else %}{{ m.empty('You haven\'t asked for any leave yet.') }}{% endif %}
+  </section>
+</div>
+
+<div class="cols cols-2" style="margin-top:20px">
+  <section class="panel">
+    <h2>Latest salary slips</h2>
+    {% if slips %}
+      <ul class="list">{% for s in slips %}
+        <li><span>{{ s.run.month|month_label }} <small>{{ s.kind }}</small></span><a href="{{ url_for('payroll.slip', slip_id=s.id) }}">{{ s.net|money }}</a></li>
+      {% endfor %}</ul>
+    {% else %}{{ m.empty('Slips appear here once HR finalizes payroll.') }}{% endif %}
+  </section>
+  <section class="panel">
+    <h2>Next holidays</h2>
+    {% if holidays %}<ul class="list">{% for h in holidays %}<li><span>{{ h.name }}</span><span>{{ h.date.strftime('%a, %d %b') }}</span></li>{% endfor %}</ul>
+    {% else %}{{ m.empty('No upcoming holidays.') }}{% endif %}
+  </section>
+</div>
+{% endblock %}

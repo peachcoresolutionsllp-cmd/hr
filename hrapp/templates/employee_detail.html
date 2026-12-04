@@ -1,0 +1,74 @@
+{% extends "base.html" %}
+{% block title %}{{ emp.name }}{% endblock %}
+{% block content %}
+<div class="pagehead">
+  <div>
+    <h1>{{ emp.name }}</h1>
+    <p>{{ emp.designation or emp.employment_type }}{% if emp.department %}, {{ emp.department }}{% endif %} {{ m.status_pill(emp.status) }}</p>
+  </div>
+  <div class="actions">
+    <a class="btn ghost" href="{{ url_for('attendance.employee', emp_id=emp.id) }}">Attendance</a>
+    {% if user.is_staff %}
+      <a class="btn" href="{{ url_for('employees.edit', emp_id=emp.id) }}">Edit</a>
+      <form class="inline" method="post" action="{{ url_for('employees.reset_password', emp_id=emp.id) }}"
+            onsubmit="return confirm('Create a new temporary password for {{ emp.name }}? Their old password stops working.')">
+        {{ m.csrf() }}<button class="btn ghost" type="submit">Reset password</button></form>
+    {% endif %}
+  </div>
+</div>
+
+<div class="cols cols-2">
+  <section class="panel">
+    <h2>Details</h2>
+    <dl class="facts">
+      <dt>Employee code</dt><dd>{{ emp.code }}</dd>
+      <dt>Email</dt><dd>{{ emp.email }}</dd>
+      <dt>Phone</dt><dd>{{ emp.phone or 'Not set' }}</dd>
+      <dt>Type</dt><dd>{{ emp.employment_type }}</dd>
+      <dt>Joined</dt><dd>{{ emp.date_of_joining|dmy }}</dd>
+      {% if emp.date_of_leaving %}<dt>Left</dt><dd>{{ emp.date_of_leaving|dmy }}</dd>{% endif %}
+      <dt>Reports to</dt><dd>{{ emp.manager.name if emp.manager else 'No manager' }}</dd>
+      {% if emp.is_intern %}
+        <dt>College</dt><dd>{{ emp.college or 'Not set' }}</dd>
+        <dt>Internship</dt><dd>{{ emp.internship_start|dmy or '?' }} to {{ emp.internship_end|dmy or 'not set' }}</dd>
+      {% endif %}
+    </dl>
+  </section>
+  <section class="panel">
+    <h2>Leave in {{ today.year }}</h2>
+    <table class="tbl">
+      <thead><tr><th>Type</th><th class="num">Yearly</th><th class="num">Used</th><th class="num">Left</th></tr></thead>
+      <tbody>{% for r in balances if r.type.paid %}
+        <tr><td>{{ r.type.name }}</td><td class="num">{{ r.allocated|num }}</td><td class="num">{{ r.used|num }}</td><td class="num"><strong>{{ r.available|num }}</strong></td></tr>
+      {% endfor %}</tbody>
+    </table>
+  </section>
+</div>
+
+{% if user.is_staff %}
+<div class="cols cols-2" style="margin-top:20px">
+  <section class="panel">
+    <h2>{{ 'Pay' if emp.is_intern else 'Salary' }}</h2>
+    {% if emp.is_intern %}
+      <p>Interns are paid a stipend that HR enters each month, as paid or unpaid.</p>
+      <p><a class="btn small" href="{{ url_for('interns.stipends') }}">Enter this month's stipend</a></p>
+    {% else %}
+      <dl class="facts">
+        <dt>Basic</dt><dd>{{ emp.basic|money }}</dd>
+        <dt>HRA</dt><dd>{{ emp.hra|money }}</dd>
+        <dt>Other allowance</dt><dd>{{ emp.other_allowance|money }}</dd>
+        <dt>Gross per month</dt><dd><strong>{{ emp.gross_monthly|money }}</strong></dd>
+        <dt>Deductions</dt><dd>{{ 'PF' if emp.pf_applicable }}{{ ', ' if emp.pf_applicable and emp.esi_applicable }}{{ 'ESI' if emp.esi_applicable }}{{ ', ' if (emp.pf_applicable or emp.esi_applicable) and emp.prof_tax }}{{ 'Professional tax ' ~ (emp.prof_tax|money) if emp.prof_tax }}{{ 'None' if not (emp.pf_applicable or emp.esi_applicable or emp.prof_tax) }}</dd>
+        <dt>Bank</dt><dd>{{ emp.bank_name or 'Not set' }}{% if emp.bank_account %}, {{ emp.bank_account }}{% endif %}</dd>
+      </dl>
+    {% endif %}
+  </section>
+  <section class="panel">
+    <h2>Recent salary slips</h2>
+    {% if slips %}<ul class="list">{% for s in slips %}
+      <li><span>{{ s.run.month|month_label }} <small>{{ s.kind }}, {{ s.run.status }}</small></span><a href="{{ url_for('payroll.slip', slip_id=s.id) }}">{{ s.net|money }}</a></li>
+    {% endfor %}</ul>{% else %}{{ m.empty('No salary slips yet.') }}{% endif %}
+  </section>
+</div>
+{% endif %}
+{% endblock %}

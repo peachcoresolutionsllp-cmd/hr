@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% block title %}Employees{% endblock %}
+{% block content %}
+<div class="pagehead">
+  <h1>Employees</h1>
+  <div class="actions"><a class="btn" href="{{ url_for('employees.new') }}">Add employee</a></div>
+</div>
+
+<form class="filters" method="get">
+  <label class="field"><span>Search</span><input type="search" name="q" value="{{ q }}" placeholder="Name, code, email or department"></label>
+  <label class="field"><span>Type</span>
+    <select name="type"><option value="">All types</option>{% for t in EMPLOYMENT_TYPES %}<option{% if t == etype %} selected{% endif %}>{{ t }}</option>{% endfor %}</select></label>
+  <label class="field"><span>Status</span>
+    <select name="status">{% for s in statuses %}<option{% if s == status %} selected{% endif %}>{{ s }}</option>{% endfor %}<option value="all"{% if status not in statuses %} selected{% endif %}>All</option></select></label>
+  <button class="btn ghost" type="submit">Filter</button>
+</form>
+
+<section class="panel flush scroll">
+  {% if people %}
+  <table class="tbl">
+    <thead><tr><th>Name</th><th>Code</th><th>Type</th><th>Department</th><th>Joined</th><th>Status</th></tr></thead>
+    <tbody>
+    {% for p in people %}
+      <tr>
+        <td><a href="{{ url_for('employees.detail', emp_id=p.id) }}">{{ p.name }}</a><small>{{ p.designation or '' }}</small></td>
+        <td>{{ p.code }}</td>
+        <td>{{ p.employment_type }}</td>
+        <td>{{ p.department or '' }}</td>
+        <td class="nowrap">{{ p.date_of_joining|dmy }}</td>
+        <td>{{ m.status_pill(p.status) }}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+    <div style="padding:20px 22px">{{ m.empty('No employees match. Clear the filters or add a new employee.') }}</div>
+  {% endif %}
+</section>
+{% endblock %}

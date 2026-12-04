@@ -1,0 +1,5 @@
+<nav class="tabs" aria-label="Settings">
+  {% if user.is_admin %}<a href="{{ url_for('settings.general') }}"{% if request.endpoint == 'settings.general' %} class="on" aria-current="page"{% endif %}>Company and payroll rules</a>{% endif %}
+  <a href="{{ url_for('settings.holidays') }}"{% if request.endpoint in ('settings.holidays',) %} class="on" aria-current="page"{% endif %}>Holidays</a>
+  <a href="{{ url_for('settings.leave') }}"{% if request.endpoint == 'settings.leave' %} class="on" aria-current="page"{% endif %}>Leave types and policies</a>
+</nav>

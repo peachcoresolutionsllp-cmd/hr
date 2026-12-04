@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block title %}My account{% endblock %}
+{% block content %}
+<div class="pagehead"><h1>My account</h1></div>
+<div class="cols cols-2">
+  <section class="panel">
+    <h2>Your details</h2>
+    <dl class="facts">
+      <dt>Name</dt><dd>{{ user.name }}</dd>
+      <dt>Employee code</dt><dd>{{ user.code }}</dd>
+      <dt>Sign-in email</dt><dd>{{ user.email }}</dd>
+      <dt>Type</dt><dd>{{ user.employment_type }}</dd>
+      <dt>Joined</dt><dd>{{ user.date_of_joining|dmy }}</dd>
+    </dl>
+    <p class="muted" style="margin-top:12px"><small>To change these, ask HR.</small></p>
+  </section>
+  <section class="panel">
+    <h2>Change password</h2>
+    <form method="post">
+      {{ m.csrf() }}
+      <label class="field"><span>Current password</span><input type="password" name="current" autocomplete="current-password" required></label>
+      <label class="field"><span>New password</span><input type="password" name="new" autocomplete="new-password" minlength="8" required><small>At least 8 characters.</small></label>
+      <label class="field"><span>Repeat new password</span><input type="password" name="confirm" autocomplete="new-password" minlength="8" required></label>
+      <button class="btn" type="submit">Change password</button>
+    </form>
+  </section>
+</div>
+{% endblock %}

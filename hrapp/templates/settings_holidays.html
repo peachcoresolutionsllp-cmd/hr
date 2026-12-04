@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block title %}Holidays{% endblock %}
+{% block content %}
+<div class="pagehead">
+  <h1>Settings</h1>
+  <div class="actions">
+    <a class="btn ghost small" href="{{ url_for('settings.holidays', year=year - 1) }}">{{ year - 1 }}</a>
+    <strong>{{ year }}</strong>
+    <a class="btn ghost small" href="{{ url_for('settings.holidays', year=year + 1) }}">{{ year + 1 }}</a>
+  </div>
+</div>
+{% include "settings_nav.html" %}
+
+<div class="cols cols-2" style="align-items:start">
+  <section class="panel flush scroll">
+    <h2>Holidays in {{ year }}</h2>
+    {% if rows %}
+    <table class="tbl">
+      <thead><tr><th>Date</th><th>Holiday</th><th></th></tr></thead>
+      <tbody>{% for h in rows %}
+        <tr><td class="nowrap">{{ h.date.strftime('%a, %d %b') }}</td><td>{{ h.name }}</td>
+            <td class="num"><form class="inline" method="post" action="{{ url_for('settings.delete_holiday', holiday_id=h.id) }}" onsubmit="return confirm('Remove {{ h.name }}?')">{{ m.csrf() }}<button class="linklike" type="submit">Remove</button></form></td></tr>
+      {% endfor %}</tbody>
+    </table>
+    {% else %}<div style="padding:0 22px 20px">{{ m.empty('No holidays added for ' ~ year ~ '.') }}</div>{% endif %}
+  </section>
+  <section class="panel">
+    <h2>Add a holiday</h2>
+    <form method="post">
+      {{ m.csrf() }}
+      <label class="field"><span>Date</span><input type="date" name="date" required></label>
+      <label class="field"><span>Name</span><input type="text" name="name" maxlength="100" required></label>
+      <button class="btn" type="submit">Add holiday</button>
+    </form>
+    <p class="muted" style="margin-top:12px"><small>Holidays don't count as leave days and aren't expected in attendance.</small></p>
+  </section>
+</div>
+{% endblock %}

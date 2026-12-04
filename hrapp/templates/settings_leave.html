@@ -1,0 +1,69 @@
+{% extends "base.html" %}
+{% block title %}Leave types and policies{% endblock %}
+{% block content %}
+<div class="pagehead"><h1>Settings</h1></div>
+{% include "settings_nav.html" %}
+
+<form method="post">
+  {{ m.csrf() }}<input type="hidden" name="action" value="policy">
+  <section class="panel flush scroll">
+    <h2>Leave days per year</h2>
+    <p class="muted" style="padding:0 22px"><small>Each employment type has its own allowance, so interns can get less than employees. Loss of Pay has no limit.</small></p>
+    <table class="tbl">
+      <thead><tr><th>Employment type</th>{% for t in types if t.paid %}<th class="num">{{ t.name }}</th>{% endfor %}</tr></thead>
+      <tbody>
+      {% for et in etypes %}{% set i = loop.index0 %}
+        <tr><td>{{ et }}</td>
+          {% for t in types if t.paid %}
+            <td class="num"><input type="number" min="0" step="0.5" style="width:90px;text-align:right" name="p_{{ i }}_{{ t.id }}" value="{{ (policy.get((et, t.id), 0))|num }}" aria-label="{{ t.name }} days for {{ et }}"></td>
+          {% endfor %}
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </section>
+  <div class="actions" style="margin-bottom:24px"><button class="btn" type="submit">Save yearly days</button></div>
+</form>
+
+<div class="cols cols-2" style="align-items:start">
+  <section class="panel">
+    <h2>Add a leave type</h2>
+    <form method="post">
+      {{ m.csrf() }}<input type="hidden" name="action" value="add_type">
+      <div class="fields">
+        <label class="field"><span>Name</span><input type="text" name="name" maxlength="60" required></label>
+        <label class="field"><span>Short code</span><input type="text" name="code" maxlength="10" required></label>
+      </div>
+      <label class="check"><input type="checkbox" name="paid" checked> Paid, with a yearly limit</label>
+      <button class="btn" type="submit">Add leave type</button>
+    </form>
+    <p class="muted" style="margin-top:12px"><small>Existing types: {% for t in types %}{{ t.name }}{{ ' (unpaid)' if not t.paid }}{{ ', ' if not loop.last }}{% endfor %}.</small></p>
+  </section>
+
+  <section class="panel">
+    <h2>Adjust one person's balance</h2>
+    <form method="post">
+      {{ m.csrf() }}<input type="hidden" name="action" value="adjust">
+      <label class="field"><span>Employee</span>
+        <select name="employee_id" required><option value="">Choose</option>{% for p in people %}<option value="{{ p.id }}">{{ p.name }} ({{ p.employment_type }})</option>{% endfor %}</select></label>
+      <div class="fields">
+        <label class="field"><span>Leave type</span><select name="leave_type_id">{% for t in types if t.paid %}<option value="{{ t.id }}">{{ t.name }}</option>{% endfor %}</select></label>
+        <label class="field"><span>Year</span><input type="number" name="year" value="{{ year }}" min="2000" max="2100"></label>
+        <label class="field"><span>Days to add (use a minus to remove)</span><input type="number" name="days" step="0.5" required></label>
+        <label class="field"><span>Reason</span><input type="text" name="reason" maxlength="200"></label>
+      </div>
+      <button class="btn" type="submit">Save adjustment</button>
+    </form>
+  </section>
+</div>
+
+{% if adjustments %}
+<section class="panel flush scroll" style="margin-top:20px">
+  <h2>Recent adjustments</h2>
+  <table class="tbl">
+    <thead><tr><th>Employee</th><th>Type</th><th>Year</th><th class="num">Days</th><th>Reason</th></tr></thead>
+    <tbody>{% for a in adjustments %}<tr><td>{{ a.employee.name }}</td><td>{{ a.leave_type.name }}</td><td>{{ a.year }}</td><td class="num">{{ '%+g'|format(a.days) }}</td><td>{{ a.reason or '' }}</td></tr>{% endfor %}</tbody>
+  </table>
+</section>
+{% endif %}
+{% endblock %}

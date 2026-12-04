@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block title %}Sign in{% endblock %}
+{% block bare %}
+<div class="login">
+  <div class="aside">
+    <h1>{{ company_name }}</h1>
+    <p>Attendance, leave and salary slips for everyone who works here, including interns.</p>
+  </div>
+  <div class="form"><div>
+    <h2>Sign in</h2>
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% for category, message in messages %}<div class="flash {{ category }}" role="alert">{{ message }}</div>{% endfor %}
+    {% endwith %}
+    <form method="post">
+      {{ m.csrf() }}
+      <label class="field"><span>Email</span><input type="email" name="email" autocomplete="username" required autofocus></label>
+      <label class="field"><span>Password</span><input type="password" name="password" autocomplete="current-password" required></label>
+      <button class="btn" type="submit">Sign in</button>
+    </form>
+    <p class="muted" style="margin-top:18px"><small>Forgot your password? Ask HR for a new temporary one.</small></p>
+  </div></div>
+</div>
+{% endblock %}

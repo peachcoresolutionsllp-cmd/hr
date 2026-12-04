@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+{% block title %}Attendance of {{ emp.name }}{% endblock %}
+{% block content %}
+<div class="pagehead">
+  <div>
+    <h1>{{ 'My attendance' if mine else 'Attendance of ' ~ emp.name }}</h1>
+    <p>{{ emp.employment_type }}{% if emp.department %}, {{ emp.department }}{% endif %}</p>
+  </div>
+  <div class="actions">{{ m.month_nav('attendance.employee', first, prev_month, next_month, {'emp_id': emp.id}) }}</div>
+</div>
+
+{% if mine and today_row is none %}
+<section class="panel">
+  <h2>Today</h2>
+  <form method="post" action="{{ url_for('attendance.check_in') }}">
+    {{ m.csrf() }}<input type="hidden" name="next" value="{{ request.full_path }}">
+    <button class="btn" type="submit">Check in</button>
+  </form>
+</section>
+{% elif mine and today_row and today_row.check_in and not today_row.check_out %}
+<section class="panel">
+  <h2>Today</h2>
+  <p>Checked in at {{ today_row.check_in.strftime('%H:%M') }}.</p>
+  <form method="post" action="{{ url_for('attendance.check_out') }}">
+    {{ m.csrf() }}<input type="hidden" name="next" value="{{ request.full_path }}">
+    <button class="btn" type="submit">Check out</button>
+  </form>
+</section>
+{% endif %}
+
+<ul class="legend" style="margin-bottom:18px">
+  <li><b>{{ tally['Present'] }}</b> present</li>
+  <li><b>{{ tally['Half Day'] }}</b> half days</li>
+  <li><b>{{ tally['On Leave'] }}</b> on leave</li>
+  <li><b>{{ tally['Absent'] }}</b> absent</li>
+</ul>
+
+<section class="panel flush scroll">
+  <table class="tbl">
+    <thead><tr><th>Date</th><th>Status</th><th>Check in</th><th>Check out</th><th>Note</th></tr></thead>
+    <tbody>
+    {% for x in days %}
+      <tr>
+        <td class="nowrap">{{ x.date.strftime('%a, %d %b') }}</td>
+        <td>
+          {% if x.row %}<span class="pill {{ {'Present': 'ok', 'Absent': 'bad', 'Half Day': 'warn', 'On Leave': ''}.get(x.row.status, 'mute') }}">{{ x.row.status }}</span>
+          {% elif x.kind %}<span class="pill mute">{{ x.holiday or x.kind }}</span>
+          {% elif x.date < today %}<small>Not marked</small>{% endif %}
+        </td>
+        <td>{{ x.row.check_in.strftime('%H:%M') if x.row and x.row.check_in else '' }}</td>
+        <td>{{ x.row.check_out.strftime('%H:%M') if x.row and x.row.check_out else '' }}</td>
+        <td>{{ x.row.note if x.row and x.row.note else '' }}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</section>
+{% endblock %}

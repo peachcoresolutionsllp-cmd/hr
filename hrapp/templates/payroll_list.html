@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block title %}Payroll{% endblock %}
+{% block content %}
+<div class="pagehead"><div><h1>Payroll</h1><p>Create a draft for a month, check it, then finalize so employees can see their slips.</p></div></div>
+
+<section class="panel">
+  <h2>Start a month</h2>
+  <form class="filters" method="post" action="{{ url_for('payroll.create') }}" style="margin:0">
+    {{ m.csrf() }}
+    <label class="field"><span>Month</span><input type="month" name="month" value="{{ default_month }}" max="{{ max_month }}" required></label>
+    <button class="btn" type="submit">Create draft payroll</button>
+  </form>
+  <p class="muted" style="margin:12px 0 0"><small>Before you start, mark attendance for the month and enter each intern's stipend as paid or unpaid.</small></p>
+</section>
+
+<section class="panel flush scroll">
+  <h2>Payroll runs</h2>
+  {% if runs %}
+  <table class="tbl">
+    <thead><tr><th>Month</th><th>Status</th><th class="num">Slips</th><th class="num">Net pay</th><th></th></tr></thead>
+    <tbody>
+    {% for r in runs %}
+      <tr>
+        <td><a href="{{ url_for('payroll.run', run_id=r.id) }}">{{ r.month|month_label }}</a></td>
+        <td>{{ m.status_pill(r.status) }}</td>
+        <td class="num">{{ r.slips|length }}</td>
+        <td class="num">{{ (r.slips|sum(attribute='net'))|money }}</td>
+        <td class="num"><a href="{{ url_for('payroll.export', run_id=r.id) }}">CSV</a></td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  {% else %}<div style="padding:0 22px 20px">{{ m.empty('No payroll yet. Create the first draft above.') }}</div>{% endif %}
+</section>
+{% endblock %}

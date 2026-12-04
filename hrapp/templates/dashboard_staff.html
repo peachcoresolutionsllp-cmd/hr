@@ -1,0 +1,87 @@
+{% extends "base.html" %}
+{% block title %}Dashboard{% endblock %}
+{% block content %}
+<div class="pagehead">
+  <div>
+    <h1>{{ today.strftime('%A, %d %B') }}</h1>
+    <p>{% if kind %}Today is a {{ kind|lower }}.{% else %}{{ total }} people are on the roll today, {{ interns }} of them interns.{% endif %}</p>
+  </div>
+  <div class="actions">
+    <a class="btn" href="{{ url_for('attendance.day') }}">Mark today's attendance</a>
+    <a class="btn ghost" href="{{ url_for('employees.new') }}">Add employee</a>
+  </div>
+</div>
+
+<section class="panel">
+  <h2>Who is in today</h2>
+  {% if total and not kind %}
+    <div class="muster" role="img" aria-label="{{ counts.present }} present, {{ counts.leave }} on leave, {{ counts.absent }} absent, {{ counts.unmarked }} not marked">
+      <i class="seg-p" style="width:{{ counts.present / total * 100 }}%"></i>
+      <i class="seg-l" style="width:{{ counts.leave / total * 100 }}%"></i>
+      <i class="seg-a" style="width:{{ counts.absent / total * 100 }}%"></i>
+      <i class="seg-u" style="width:{{ counts.unmarked / total * 100 }}%"></i>
+    </div>
+    <ul class="legend">
+      <li><span class="swatch seg-p"></span><b>{{ counts.present }}</b> present</li>
+      <li><span class="swatch seg-l"></span><b>{{ counts.leave }}</b> on leave</li>
+      <li><span class="swatch seg-a"></span><b>{{ counts.absent }}</b> absent</li>
+      <li><span class="swatch seg-u"></span><b>{{ counts.unmarked }}</b> not marked yet</li>
+    </ul>
+  {% elif kind %}
+    {{ m.empty('No attendance is needed on a ' ~ kind|lower ~ '.') }}
+  {% else %}
+    {{ m.empty('No employees yet. Add the first one to start.') }}
+  {% endif %}
+  {% if leave_today %}
+    <p style="margin:14px 0 0"><small>On leave today: {% for a in leave_today %}{{ a.employee.name }}{{ ', ' if not loop.last }}{% endfor %}</small></p>
+  {% endif %}
+</section>
+
+<div class="cols cols-2">
+  <section class="panel">
+    <h2>Leave waiting for a decision</h2>
+    {% if pending %}
+      <ul class="list">
+        {% for a in pending[:6] %}
+        <li><span>{{ a.employee.name }}<br><small>{{ a.leave_type.name }}, {{ a.from_date|dm }}{% if a.to_date != a.from_date %} to {{ a.to_date|dm }}{% endif %} ({{ a.days|num }} day{{ '' if a.days == 1 else 's' }})</small></span>
+            <span><a href="{{ url_for('leave.requests') }}">Review</a></span></li>
+        {% endfor %}
+      </ul>
+      {% if pending|length > 6 %}<p><a href="{{ url_for('leave.requests') }}">See all {{ pending|length }} requests</a></p>{% endif %}
+    {% else %}{{ m.empty('Nothing waiting. All leave requests are decided.') }}{% endif %}
+  </section>
+
+  <section class="panel">
+    <h2>Payroll for {{ last_month|month_label }}</h2>
+    {% if run %}
+      <p>{{ m.status_pill(run.status) }} {{ run.slips|length }} salary slips.</p>
+      <p><a class="btn small" href="{{ url_for('payroll.run', run_id=run.id) }}">Open payroll</a></p>
+    {% else %}
+      <p>Not run yet.</p>
+      <p><a class="btn small" href="{{ url_for('payroll.index') }}">Go to payroll</a></p>
+    {% endif %}
+    {% if missing %}
+      <p class="flash info" style="margin-top:12px">{{ missing|length }} intern{{ '' if missing|length == 1 else 's' }} still need a paid or unpaid entry for {{ last_month|month_label }}:
+        {% for e in missing %}{{ e.name }}{{ ', ' if not loop.last }}{% endfor %}.
+        <a href="{{ url_for('interns.stipends', month=last_month.strftime('%Y-%m')) }}">Enter stipends</a></p>
+    {% endif %}
+  </section>
+</div>
+
+<div class="cols cols-2" style="margin-top:20px">
+  <section class="panel">
+    <h2>Internships ending within 30 days</h2>
+    {% if ending %}
+      <ul class="list">
+        {% for e in ending %}<li><span>{{ e.name }}<br><small>{{ e.college or 'College not set' }}</small></span><span>{{ e.internship_end|dmy }}</span></li>{% endfor %}
+      </ul>
+    {% else %}{{ m.empty('No internships end in the next 30 days.') }}{% endif %}
+  </section>
+  <section class="panel">
+    <h2>Next holidays</h2>
+    {% if holidays %}
+      <ul class="list">{% for h in holidays %}<li><span>{{ h.name }}</span><span>{{ h.date.strftime('%a, %d %b') }}</span></li>{% endfor %}</ul>
+    {% else %}{{ m.empty('No upcoming holidays.') }} <a href="{{ url_for('settings.holidays') }}">Add holidays</a>{% endif %}
+  </section>
+</div>
+{% endblock %}

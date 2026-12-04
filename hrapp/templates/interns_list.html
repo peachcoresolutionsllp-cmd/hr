@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block title %}Interns{% endblock %}
+{% block content %}
+<div class="pagehead">
+  <div><h1>Interns</h1><p>Stipend is entered by hand each month: paid with an amount, or unpaid.</p></div>
+  <div class="actions">
+    <a class="btn" href="{{ url_for('interns.stipends') }}">Enter stipends for {{ month|month_label }}</a>
+    <a class="btn ghost" href="{{ url_for('employees.new') }}">Add intern</a>
+  </div>
+</div>
+
+<nav class="tabs" aria-label="Status">
+  {% for s in statuses %}<a href="{{ url_for('interns.index', status=s) }}"{% if status == s %} class="on" aria-current="page"{% endif %}>{{ s }}</a>{% endfor %}
+  <a href="{{ url_for('interns.index', status='All') }}"{% if status == 'All' %} class="on" aria-current="page"{% endif %}>All</a>
+</nav>
+
+<section class="panel flush scroll">
+  {% if interns %}
+  <table class="tbl">
+    <thead><tr><th>Name</th><th>College</th><th>Internship</th><th>This month</th><th>Status</th></tr></thead>
+    <tbody>
+    {% for e in interns %}
+      {% set entry = entries.get(e.id) %}
+      <tr>
+        <td><a href="{{ url_for('employees.detail', emp_id=e.id) }}">{{ e.name }}</a><small>{{ e.department or '' }}</small></td>
+        <td>{{ e.college or '' }}</td>
+        <td class="nowrap">{{ e.internship_start|dm or '?' }} to {{ e.internship_end|dmy or 'not set' }}</td>
+        <td>{% if entry and entry.is_paid %}{{ m.pill(entry.amount|money ~ ' paid', 'ok') }}
+            {% elif entry %}{{ m.pill('Unpaid', 'mute') }}
+            {% elif e.status == 'Active' %}{{ m.pill('Not entered', 'warn') }}{% endif %}</td>
+        <td>{{ m.status_pill(e.status) }}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  {% else %}<div style="padding:20px 22px">{{ m.empty('No interns here. Add an employee with the type Intern.') }}</div>{% endif %}
+</section>
+{% endblock %}

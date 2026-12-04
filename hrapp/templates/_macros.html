@@ -1,0 +1,53 @@
+{% macro pill(text, kind='mute') %}<span class="pill {{ kind }}">{{ text }}</span>{% endmacro %}
+
+{% macro status_pill(status) -%}
+{%- set kinds = {'Active': 'ok', 'Inactive': 'mute', 'Left': 'mute', 'Pending': 'warn', 'Approved': 'ok',
+                 'Rejected': 'bad', 'Cancelled': 'mute', 'Draft': 'warn', 'Finalized': 'ok'} -%}
+<span class="pill {{ kinds.get(status, 'mute') }}">{{ status }}</span>
+{%- endmacro %}
+
+{% macro val(name, default='') -%}
+{%- set d = '' if default is none else default -%}
+{{ request.form.get(name, d) if request.method == 'POST' else d }}
+{%- endmacro %}
+
+{% macro field(label, name, default='', type='text', required=False, hint='', step=None, min=None, placeholder='') %}
+<label class="field">
+  <span>{{ label }}{% if required %}<i class="req" title="Required"> *</i>{% endif %}</span>
+  <input type="{{ type }}" name="{{ name }}" value="{{ val(name, default) }}"
+         {% if required %}required{% endif %}{% if step %} step="{{ step }}"{% endif %}{% if min is not none %} min="{{ min }}"{% endif %}{% if placeholder %} placeholder="{{ placeholder }}"{% endif %}>
+  {% if hint %}<small>{{ hint }}</small>{% endif %}
+</label>
+{% endmacro %}
+
+{% macro select(label, name, options, default='', required=False, blank=None) %}
+{% set current = (request.form.get(name, default) if request.method == 'POST' else default) %}
+<label class="field">
+  <span>{{ label }}</span>
+  <select name="{{ name }}"{% if required %} required{% endif %}>
+    {% if blank is not none %}<option value="">{{ blank }}</option>{% endif %}
+    {% for o in options %}
+      {% set v = o if o is string else o[0] %}
+      {% set t = o if o is string else o[1] %}
+      <option value="{{ v }}"{% if v|string == current|string %} selected{% endif %}>{{ t }}</option>
+    {% endfor %}
+  </select>
+</label>
+{% endmacro %}
+
+{% macro check(label, name, checked=False) %}
+{% set on = (request.form.get(name) == 'on') if request.method == 'POST' else checked %}
+<label class="check"><input type="checkbox" name="{{ name }}"{% if on %} checked{% endif %}> {{ label }}</label>
+{% endmacro %}
+
+{% macro csrf() %}<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">{% endmacro %}
+
+{% macro month_nav(endpoint, first, prev, next, extra={}) %}
+<div class="monthnav noprint">
+  <a class="btn ghost small" href="{{ url_for(endpoint, month=prev.strftime('%Y-%m'), **extra) }}">Previous</a>
+  <strong>{{ first.strftime('%B %Y') }}</strong>
+  <a class="btn ghost small" href="{{ url_for(endpoint, month=next.strftime('%Y-%m'), **extra) }}">Next</a>
+</div>
+{% endmacro %}
+
+{% macro empty(text) %}<p class="empty">{{ text }}</p>{% endmacro %}

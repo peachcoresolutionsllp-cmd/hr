@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block title %}{{ title }}{% endblock %}
+{% block content %}
+<div class="pagehead"><h1>{{ title }}</h1></div>
+<p>{{ message }}</p>
+<p><a class="btn" href="{{ url_for('dashboard.home') }}">Back to the dashboard</a></p>
+{% endblock %}
+{% block bare %}
+<div style="max-width:520px;margin:12vh auto;padding:0 24px">
+  <h1>{{ title }}</h1>
+  <p style="margin-top:12px">{{ message }}</p>
+  <p><a class="btn" href="{{ url_for('auth.login') }}">Go to sign in</a></p>
+</div>
+{% endblock %}

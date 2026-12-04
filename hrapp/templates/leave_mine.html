@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+{% block title %}My leave{% endblock %}
+{% block content %}
+<div class="pagehead"><h1>My leave</h1></div>
+
+<div class="cols cols-2">
+  <section class="panel">
+    <h2>Leave left in {{ year }}</h2>
+    <table class="tbl">
+      <thead><tr><th>Type</th><th class="num">Yearly</th><th class="num">Used</th><th class="num">Pending</th><th class="num">Left</th></tr></thead>
+      <tbody>
+      {% for r in balances if r.type.paid %}
+        <tr><td>{{ r.type.name }}</td><td class="num">{{ r.allocated|num }}</td><td class="num">{{ r.used|num }}</td><td class="num">{{ r.pending|num }}</td><td class="num"><strong>{{ r.available|num }}</strong></td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    <p class="muted" style="margin-top:12px"><small>Loss of Pay has no limit, but the days are deducted from your salary{% if user.is_intern %} (interns are paid by stipend, set by HR){% endif %}.</small></p>
+  </section>
+
+  <section class="panel">
+    <h2>Apply for leave</h2>
+    <form method="post" action="{{ url_for('leave.apply') }}">
+      {{ m.csrf() }}
+      <label class="field"><span>Leave type</span>
+        <select name="leave_type_id" required>{% for t in types %}<option value="{{ t.id }}">{{ t.name }}{{ '' if t.paid else ' (unpaid)' }}</option>{% endfor %}</select></label>
+      <div class="fields">
+        <label class="field"><span>First day</span><input type="date" name="from_date" required></label>
+        <label class="field"><span>Last day</span><input type="date" name="to_date" required></label>
+      </div>
+      <label class="check"><input type="checkbox" name="half_day"> Half day (set both dates to the same day)</label>
+      <label class="field"><span>Reason</span><textarea name="reason" maxlength="300"></textarea></label>
+      <button class="btn" type="submit">Send request</button>
+    </form>
+  </section>
+</div>
+
+<section class="panel flush scroll" style="margin-top:20px">
+  <h2>My requests</h2>
+  {% if history %}
+  <table class="tbl">
+    <thead><tr><th>Type</th><th>Dates</th><th class="num">Days</th><th>Status</th><th>Note from approver</th><th></th></tr></thead>
+    <tbody>
+    {% for a in history %}
+      <tr>
+        <td>{{ a.leave_type.name }}</td>
+        <td class="nowrap">{{ a.from_date|dm }}{% if a.to_date != a.from_date %} to {{ a.to_date|dmy }}{% else %}, {{ a.from_date.year }}{% endif %}{{ ' (half day)' if a.half_day }}</td>
+        <td class="num">{{ a.days|num }}</td>
+        <td>{{ m.status_pill(a.status) }}</td>
+        <td>{{ a.decision_note or '' }}</td>
+        <td>{% if a.status in ('Pending', 'Approved') and (a.status == 'Pending' or a.from_date > today or user.is_staff) %}
+          <form class="inline" method="post" action="{{ url_for('leave.cancel', app_id=a.id) }}" onsubmit="return confirm('Cancel this leave?')">{{ m.csrf() }}<button class="linklike" type="submit">Cancel</button></form>{% endif %}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  {% else %}<div style="padding:0 22px 20px">{{ m.empty('You haven\'t applied for leave yet.') }}</div>{% endif %}
+</section>
+{% endblock %}

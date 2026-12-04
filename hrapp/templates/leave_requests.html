@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% block title %}Leave requests{% endblock %}
+{% block content %}
+<div class="pagehead">
+  <div>
+    <h1>Leave requests</h1>
+    <p>{{ 'Requests from everyone.' if user.is_staff else 'Requests from people who report to you.' }}</p>
+  </div>
+</div>
+
+<nav class="tabs" aria-label="Status">
+  {% for s in statuses %}<a href="{{ url_for('leave.requests', status=s) }}"{% if status == s %} class="on" aria-current="page"{% endif %}>{{ s }}</a>{% endfor %}
+  <a href="{{ url_for('leave.requests', status='All') }}"{% if status == 'All' %} class="on" aria-current="page"{% endif %}>All</a>
+</nav>
+
+<section class="panel flush scroll">
+  {% if rows %}
+  <table class="tbl">
+    <thead><tr><th>Who</th><th>Type</th><th>Dates</th><th class="num">Days</th><th>Reason</th><th>Status</th><th></th></tr></thead>
+    <tbody>
+    {% for a in rows %}
+      <tr>
+        <td>{{ a.employee.name }}<small>{{ a.employee.employment_type }}</small></td>
+        <td>{{ a.leave_type.name }}</td>
+        <td class="nowrap">{{ a.from_date|dm }}{% if a.to_date != a.from_date %} to {{ a.to_date|dmy }}{% else %}, {{ a.from_date.year }}{% endif %}{{ ' (half day)' if a.half_day }}</td>
+        <td class="num">{{ a.days|num }}</td>
+        <td>{{ a.reason or '' }}</td>
+        <td>{{ m.status_pill(a.status) }}{% if a.approver %}<small>by {{ a.approver.name }}</small>{% endif %}</td>
+        <td>
+          {% if a.status == 'Pending' and can_decide(a) %}
+          <form method="post" action="{{ url_for('leave.decide', app_id=a.id) }}" style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">
+            {{ m.csrf() }}
+            <input type="text" name="note" placeholder="Note (optional)" maxlength="300" aria-label="Note" style="width:150px">
+            <button class="btn small" type="submit" name="action" value="approve">Approve</button>
+            <button class="btn small danger ghost" type="submit" name="action" value="reject">Reject</button>
+          </form>
+          {% elif a.status == 'Approved' and user.is_staff %}
+          <form class="inline" method="post" action="{{ url_for('leave.cancel', app_id=a.id) }}" onsubmit="return confirm('Cancel this approved leave? The attendance entries are removed.')">{{ m.csrf() }}<button class="linklike" type="submit">Cancel</button></form>
+          {% elif a.decision_note %}<small>{{ a.decision_note }}</small>{% endif %}
+        </td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  {% else %}<div style="padding:20px 22px">{{ m.empty('No ' ~ (status|lower if status != 'All' else '') ~ ' requests.') }}</div>{% endif %}
+</section>
+{% endblock %}

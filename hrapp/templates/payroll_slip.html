@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+{% block title %}Salary slip {{ first|month_label }}{% endblock %}
+{% block content %}
+<div class="pagehead noprint">
+  <h1>Salary slip</h1>
+  <div class="actions">
+    <button class="btn" type="button" onclick="window.print()">Print or save as PDF</button>
+    {% if user.is_staff %}<a class="btn ghost" href="{{ url_for('payroll.run', run_id=run.id) }}">Back to payroll</a>
+    {% else %}<a class="btn ghost" href="{{ url_for('payroll.mine') }}">All my slips</a>{% endif %}
+  </div>
+</div>
+{% if user.is_staff and run.status == 'Draft' %}<div class="flash info noprint">This is a draft. The employee can't see it until payroll is finalized.</div>{% endif %}
+
+<article class="slip">
+  <div class="head">
+    <div><h1>{{ company_name }}</h1><div>{{ 'Stipend slip' if slip.kind == 'Stipend' else 'Salary slip' }} for {{ first|month_label }}</div></div>
+    <div style="text-align:right">{{ emp.name }}<br><small>{{ emp.code }}</small></div>
+  </div>
+
+  <table style="margin-bottom:18px">
+    <tr><th>Designation</th><td>{{ emp.designation or emp.employment_type }}</td><th>Department</th><td>{{ emp.department or '' }}</td></tr>
+    <tr><th>Date of joining</th><td>{{ emp.date_of_joining|dmy }}</td><th>Employment type</th><td>{{ emp.employment_type }}</td></tr>
+    {% if slip.kind == 'Salary' %}<tr><th>Paid days</th><td>{{ slip.paid_days|num }} of {{ slip.days_in_month }}</td><th>Loss of pay days</th><td>{{ slip.lop_days|num }}</td></tr>{% endif %}
+    {% if emp.bank_account %}<tr><th>Bank</th><td>{{ emp.bank_name or '' }}</td><th>Account</th><td>{{ emp.bank_account }}</td></tr>{% endif %}
+  </table>
+
+  {% if slip.kind == 'Stipend' %}
+    <table>
+      <tr><th>Stipend for {{ first|month_label }}</th><td class="num">{{ slip.stipend|money }}</td></tr>
+      <tr class="total"><th>Total</th><td class="num">{{ slip.gross|money }}</td></tr>
+    </table>
+  {% else %}
+    <div class="two">
+      <table>
+        <tr><th colspan="2">Earnings</th></tr>
+        <tr><td>Basic</td><td class="num">{{ slip.basic|money }}</td></tr>
+        <tr><td>HRA</td><td class="num">{{ slip.hra|money }}</td></tr>
+        <tr><td>Other allowance</td><td class="num">{{ slip.other_allowance|money }}</td></tr>
+        <tr class="total"><td>Gross earnings</td><td class="num">{{ slip.gross|money }}</td></tr>
+      </table>
+      <table>
+        <tr><th colspan="2">Deductions</th></tr>
+        <tr><td>Provident fund</td><td class="num">{{ slip.pf|money }}</td></tr>
+        <tr><td>ESI</td><td class="num">{{ slip.esi|money }}</td></tr>
+        <tr><td>Professional tax</td><td class="num">{{ slip.prof_tax|money }}</td></tr>
+        <tr class="total"><td>Total deductions</td><td class="num">{{ slip.total_deductions|money }}</td></tr>
+      </table>
+    </div>
+  {% endif %}
+
+  <div class="net"><span>Net pay</span><span>{{ slip.net|money }}</span></div>
+  {% if slip.note %}<p class="foot">{{ slip.note }}</p>{% endif %}
+  <p class="foot">This slip is computer generated and does not need a signature.</p>
+</article>
+{% endblock %}

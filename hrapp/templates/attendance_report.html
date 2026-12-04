@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+{% block title %}Attendance register{% endblock %}
+{% block content %}
+<div class="pagehead">
+  <div>
+    <h1>Attendance register</h1>
+    <p>One row per person, one square per day.</p>
+  </div>
+  <div class="actions noprint">
+    {{ m.month_nav('attendance.report', first, prev_month, next_month, {'group': group}) }}
+    <a class="btn ghost" href="{{ url_for('attendance.report', month=first.strftime('%Y-%m'), group=group, format='csv') }}">Download CSV</a>
+  </div>
+</div>
+
+<nav class="tabs noprint" aria-label="Group">
+  {% for key, label in [('all', 'Everyone'), ('employees', 'Employees'), ('interns', 'Interns')] %}
+    <a href="{{ url_for('attendance.report', month=first.strftime('%Y-%m'), group=key) }}"{% if group == key %} class="on" aria-current="page"{% endif %}>{{ label }}</a>
+  {% endfor %}
+</nav>
+
+<ul class="key">
+  <li><span class="cell p">P</span>Present</li>
+  <li><span class="cell h">H</span>Half day</li>
+  <li><span class="cell l">L</span>On leave</li>
+  <li><span class="cell a">A</span>Absent</li>
+  <li><span class="cell u"></span>Not marked</li>
+  <li><span class="cell hol"></span>Holiday</li>
+  <li><span class="cell wo"></span>Weekly off</li>
+</ul>
+
+{% if table %}
+<div class="scroll">
+  <table class="register">
+    <thead>
+      <tr>
+        <th></th>
+        {% for d in days %}<th class="{{ 'today' if d == today }}{{ ' offday' if d.weekday() in offs or d in holidays }}" title="{{ d.strftime('%a %d %b') }}">{{ d.day }}</th>{% endfor %}
+        <td class="sum sumhead" title="Present">P</td><td class="sum sumhead" title="Half days">H</td>
+        <td class="sum sumhead" title="Leave">L</td><td class="sum sumhead" title="Absent">A</td><td class="sum sumhead" title="Not marked">?</td>
+      </tr>
+    </thead>
+    <tbody>
+    {% for r in table %}
+      <tr>
+        <td class="who"><a href="{{ url_for('attendance.employee', emp_id=r.person.id, month=first.strftime('%Y-%m')) }}">{{ r.person.name }}</a><small>{{ r.person.employment_type }}</small></td>
+        {% for d, s in r.cells %}
+          {% if s is none %}<td class="cell x"></td>
+          {% elif s == 'Unmarked' %}<td class="cell u" title="{{ d.strftime('%d %b') }}: not marked"></td>
+          {% else %}<td class="cell {{ att_class.get(s, '') }}" title="{{ d.strftime('%d %b') }}: {{ s }}">{{ att_letter.get(s, '') }}</td>{% endif %}
+        {% endfor %}
+        <td class="sum">{{ r.tally['Present'] }}</td><td class="sum">{{ r.tally['Half Day'] }}</td>
+        <td class="sum">{{ r.tally['On Leave'] }}</td><td class="sum">{{ r.tally['Absent'] }}</td><td class="sum">{{ r.tally['Unmarked'] }}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% else %}
+  <section class="panel">{{ m.empty('Nobody in this group was employed in ' ~ (first|month_label) ~ '.') }}</section>
+{% endif %}
+{% endblock %}

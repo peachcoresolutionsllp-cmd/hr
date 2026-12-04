@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% block title %}Daily attendance{% endblock %}
+{% block content %}
+<div class="pagehead">
+  <div>
+    <h1>Daily attendance</h1>
+    <p>{{ d.strftime('%A, %d %B %Y') }}{% if kind %}. This is a {{ kind|lower }}.{% endif %}</p>
+  </div>
+  <form class="filters noprint" method="get" style="margin:0">
+    <label class="field"><span>Date</span><input type="date" name="date" value="{{ d.isoformat() }}"></label>
+    <button class="btn ghost" type="submit">Go</button>
+  </form>
+</div>
+
+{% if people %}
+<form method="post">
+  {{ m.csrf() }}
+  <input type="hidden" name="date" value="{{ d.isoformat() }}">
+  <section class="panel flush scroll">
+    <table class="tbl">
+      <thead><tr><th>Name</th><th>Type</th><th>Check in</th><th>Check out</th><th>Status</th></tr></thead>
+      <tbody>
+      {% for p in people %}
+        {% set row = rows.get(p.id) %}
+        <tr>
+          <td>{{ p.name }}<small>{{ p.code }}</small></td>
+          <td>{{ p.employment_type }}</td>
+          <td>{{ row.check_in.strftime('%H:%M') if row and row.check_in else '' }}</td>
+          <td>{{ row.check_out.strftime('%H:%M') if row and row.check_out else '' }}</td>
+          <td>
+            {% if row and row.leave_id %}
+              {{ m.pill(row.status ~ ' (' ~ row.note ~ ')', 'warn') }}
+            {% else %}
+              <select name="status_{{ p.id }}" aria-label="Status for {{ p.name }}">
+                <option value="">Not marked</option>
+                {% for s in ATTENDANCE_STATUSES if s not in ('Holiday', 'Week Off') %}
+                  <option{% if row and row.status == s %} selected{% endif %}>{{ s }}</option>
+                {% endfor %}
+              </select>
+            {% endif %}
+          </td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </section>
+  <div class="actions">
+    <button class="btn" type="submit" name="action" value="save">Save attendance</button>
+    <button class="btn ghost" type="submit" name="action" value="all_present">Mark everyone not yet marked as present</button>
+  </div>
+  <p class="muted" style="margin-top:12px"><small>Leave that HR approved shows here as a label. To change it, cancel the leave.</small></p>
+</form>
+{% else %}
+  <section class="panel">{{ m.empty('Nobody was employed on this date.') }}</section>
+{% endif %}
+{% endblock %}

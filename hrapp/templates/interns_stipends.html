@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% block title %}Intern stipends{% endblock %}
+{% block content %}
+<div class="pagehead">
+  <div><h1>Intern stipends</h1><p>For each intern choose Paid with an amount, or Unpaid. Leave it blank if you haven't decided yet.</p></div>
+  <div class="actions">{{ m.month_nav('interns.stipends', first, prev_month, next_month) }}</div>
+</div>
+
+{% if locked %}<div class="flash info">Payroll for {{ first|month_label }} is finalized, so stipends can't be changed. An administrator can reopen it from the payroll page.</div>{% endif %}
+
+{% if interns %}
+<form method="post">
+  {{ m.csrf() }}
+  <input type="hidden" name="month" value="{{ month }}">
+  <section class="panel flush scroll">
+    <table class="tbl">
+      <thead><tr><th>Intern</th><th>This month</th><th>Amount (₹)</th><th>Remarks</th></tr></thead>
+      <tbody>
+      {% for e in interns %}
+        {% set entry = entries.get(e.id) %}
+        {% set mode = request.form.get('mode_' ~ e.id) if request.method == 'POST' else ('paid' if entry and entry.is_paid else ('unpaid' if entry else '')) %}
+        <tr>
+          <td>{{ e.name }}<small>{{ e.college or e.department or '' }}</small></td>
+          <td>
+            <select name="mode_{{ e.id }}" data-mode aria-label="Stipend for {{ e.name }}"{% if locked %} disabled{% endif %}>
+              <option value=""{% if not mode %} selected{% endif %}>Not decided</option>
+              <option value="paid"{% if mode == 'paid' %} selected{% endif %}>Paid</option>
+              <option value="unpaid"{% if mode == 'unpaid' %} selected{% endif %}>Unpaid</option>
+            </select>
+          </td>
+          <td><input type="number" name="amount_{{ e.id }}" min="0" step="1" style="width:130px" aria-label="Amount for {{ e.name }}"
+                     value="{{ request.form.get('amount_' ~ e.id, '') if request.method == 'POST' else ((entry.amount|int) if entry and entry.is_paid else '') }}"{% if locked %} disabled{% endif %}></td>
+          <td><input type="text" name="remarks_{{ e.id }}" maxlength="200" style="min-width:200px" aria-label="Remarks for {{ e.name }}"
+                     value="{{ request.form.get('remarks_' ~ e.id, '') if request.method == 'POST' else (entry.remarks or '' if entry else '') }}"{% if locked %} disabled{% endif %}></td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </section>
+  {% if not locked %}<div class="actions"><button class="btn" type="submit">Save stipends</button></div>{% endif %}
+</form>
+<script>
+  document.querySelectorAll('[data-mode]').forEach(function (sel) {
+    var amount = sel.closest('tr').querySelector('input[type=number]');
+    function sync() { amount.disabled = sel.value !== 'paid' || sel.disabled; if (sel.value !== 'paid') amount.value = ''; }
+    sel.addEventListener('change', sync);
+    if (sel.value !== 'paid') amount.disabled = true;
+  });
+</script>
+{% else %}
+  <section class="panel">{{ m.empty('No active interns in ' ~ (first|month_label) ~ '. Add an intern under Employees.') }}</section>
+{% endif %}
+{% endblock %}

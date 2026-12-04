@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block title %}Leave calendar{% endblock %}
+{% block content %}
+<div class="pagehead">
+  <div>
+    <h1>Leave calendar</h1>
+    <p>Who is away, day by day. Dashed outlines are requests not yet approved.</p>
+  </div>
+  <div class="actions">{{ m.month_nav('leave.calendar_view', first, prev_month, next_month, {'group': group}) }}</div>
+</div>
+
+<nav class="tabs" aria-label="Group">
+  {% for key, label in [('all', 'Everyone'), ('employees', 'Employees'), ('interns', 'Interns')] %}
+    <a href="{{ url_for('leave.calendar_view', month=first.strftime('%Y-%m'), group=key) }}"{% if group == key %} class="on" aria-current="page"{% endif %}>{{ label }}</a>
+  {% endfor %}
+</nav>
+
+<div class="cal" role="grid" aria-label="Leave in {{ first|month_label }}">
+  {% for name in ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'] %}<div class="dow" role="columnheader">{{ name }}</div>{% endfor %}
+  {% for week in weeks %}{% for d in week %}
+    <div class="day{{ ' out' if d.month != first.month }}{{ ' off' if d.weekday() in offs and d not in holidays }}{{ ' hol' if d in holidays }}{{ ' now' if d == today }}" role="gridcell">
+      <span class="d">{{ d.day }}</span>
+      {% if d in holidays %}<span class="hname">{{ holidays[d] }}</span>{% endif %}
+      {% for a in by_day.get(d, []) %}
+        <span class="chip{{ ' pending' if a.status == 'Pending' }}{{ ' intern' if a.employee.is_intern }}"
+              title="{{ a.employee.name }}: {{ a.leave_type.name }}, {{ a.status|lower }}">{{ a.employee.name.split()[0] }}{{ ' (half)' if a.half_day }}</span>
+      {% endfor %}
+    </div>
+  {% endfor %}{% endfor %}
+</div>
+<p class="muted" style="margin-top:12px"><small>Interns have an amber edge. Weekly offs are shaded grey and holidays are shaded yellow.</small></p>
+{% endblock %}

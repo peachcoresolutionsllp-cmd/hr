@@ -1,0 +1,80 @@
+{% extends "base.html" %}
+{% block title %}{{ 'Add employee' if is_new else 'Edit ' ~ emp.name }}{% endblock %}
+{% block content %}
+{% set typ = request.form.get('employment_type', emp.employment_type) if request.method == 'POST' else emp.employment_type %}
+<div class="pagehead">
+  <h1>{{ 'Add employee' if is_new else 'Edit ' ~ emp.name }}</h1>
+  {% if not is_new %}<div class="actions"><a class="btn ghost" href="{{ url_for('employees.detail', emp_id=emp.id) }}">Cancel</a></div>{% endif %}
+</div>
+
+<form method="post" id="empform">
+  {{ m.csrf() }}
+  <section class="panel">
+    <h2>Basic details</h2>
+    <div class="fields">
+      {{ m.field('Full name', 'name', emp.name, required=True) }}
+      {{ m.field('Sign-in email', 'email', emp.email, type='email', required=True) }}
+      {{ m.field('Phone', 'phone', emp.phone) }}
+      {{ m.select('Employment type', 'employment_type', EMPLOYMENT_TYPES, emp.employment_type, required=True) }}
+      {{ m.field('Department', 'department', emp.department) }}
+      {{ m.field('Designation', 'designation', emp.designation) }}
+      {{ m.field('Date of joining', 'date_of_joining', emp.date_of_joining.isoformat() if emp.date_of_joining else '', type='date', required=True) }}
+      {% set mopts = [] %}{% for x in managers %}{% set _ = mopts.append((x.id, x.name)) %}{% endfor %}
+      {{ m.select('Reports to', 'manager_id', mopts, emp.manager_id or '', blank='No manager') }}
+      {% if not is_new %}
+        {{ m.select('Status', 'status', statuses, emp.status) }}
+        {{ m.field('Date of leaving', 'date_of_leaving', emp.date_of_leaving.isoformat() if emp.date_of_leaving else '', type='date', hint='Set this when someone leaves. Their last salary is prorated to this date.') }}
+      {% endif %}
+      {% if user.is_admin %}{{ m.select('Access', 'role', [('employee', 'Employee (own records only)'), ('hr', 'HR (manage everyone)'), ('admin', 'Administrator (also settings)')], emp.role) }}{% endif %}
+    </div>
+  </section>
+
+  <section class="panel" id="internbox"{% if typ != 'Intern' %} hidden{% endif %}>
+    <h2>Internship</h2>
+    <div class="fields three">
+      {{ m.field('College or university', 'college', emp.college) }}
+      {{ m.field('Internship starts', 'internship_start', emp.internship_start.isoformat() if emp.internship_start else '', type='date') }}
+      {{ m.field('Internship ends', 'internship_end', emp.internship_end.isoformat() if emp.internship_end else '', type='date', hint='The intern becomes Inactive automatically after this date.') }}
+    </div>
+    <p class="muted"><small>Interns have no fixed salary. Enter their stipend each month under Interns, as paid or unpaid.</small></p>
+  </section>
+
+  <section class="panel" id="salarybox"{% if typ == 'Intern' %} hidden{% endif %}>
+    <h2>Monthly salary</h2>
+    <div class="fields three">
+      {{ m.field('Basic (₹)', 'basic', emp.basic or '', type='number', step='1', min=0) }}
+      {{ m.field('HRA (₹)', 'hra', emp.hra or '', type='number', step='1', min=0) }}
+      {{ m.field('Other allowance (₹)', 'other_allowance', emp.other_allowance or '', type='number', step='1', min=0) }}
+      {{ m.field('Professional tax per month (₹)', 'prof_tax', emp.prof_tax or '', type='number', step='1', min=0) }}
+    </div>
+    {{ m.check('Provident fund (PF) applies', 'pf_applicable', emp.pf_applicable) }}
+    {{ m.check('ESI applies', 'esi_applicable', emp.esi_applicable) }}
+  </section>
+
+  <section class="panel">
+    <h2>Bank details for salary transfer</h2>
+    <div class="fields three">
+      {{ m.field('Bank name', 'bank_name', emp.bank_name) }}
+      {{ m.field('Account number', 'bank_account', emp.bank_account) }}
+      {{ m.field('IFSC', 'ifsc', emp.ifsc) }}
+    </div>
+  </section>
+
+  <div class="actions"><button class="btn" type="submit">{{ 'Add employee' if is_new else 'Save changes' }}</button></div>
+</form>
+
+<script>
+  (function () {
+    var type = document.querySelector('[name=employment_type]');
+    var intern = document.getElementById('internbox');
+    var salary = document.getElementById('salarybox');
+    function sync() {
+      var isIntern = type.value === 'Intern';
+      intern.hidden = !isIntern;
+      salary.hidden = isIntern;
+    }
+    type.addEventListener('change', sync);
+    sync();
+  })();
+</script>
+{% endblock %}
